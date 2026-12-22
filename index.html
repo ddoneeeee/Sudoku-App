@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sudoku-Check</title>
+<meta name="description" content="Fotografiere ein oder zwei Sudokus und lass sie offline prüfen.">
+<meta name="theme-color" content="#1f4fd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#111418;--mute:#5b6270;--blue:#1f4fd1;--band:#1f4fd1;--red:#d7263d;--redbg:#fde3e6;--green:#1b8a5a;--yel:#e0a100;--cell:#fff;--line:#c9cfd8;--thick:#111418}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--ink:#eef1f6;--mute:#9aa3b2;--blue:#7aa2ff;--band:#16255a;--red:#ff6b7d;--redbg:#4a1a22;--green:#5ad19a;--yel:#ffcc4d;--cell:#181b21;--line:#343a45;--thick:#c9cfd8}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,label.btn{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ghost{background:transparent;color:var(--blue)}
+button.sm{min-height:44px;padding:0 12px;font-size:15px}
+button:disabled{opacity:.45}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 24px calc(16px + env(safe-area-inset-left))}
+header .in{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,8vw,46px);line-height:1.05;margin:0 0 6px}
+header p{margin:0 0 16px;opacity:.92;max-width:60ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts label{position:relative;overflow:hidden}
+.acts input{position:absolute;inset:0;opacity:0;font-size:0;cursor:pointer}
+header .btn{background:#fff;color:#16255a;border-color:#fff;flex:1 1 auto}
+header .btn.ghost{background:transparent;color:#fff}
+#busy{display:none;margin-top:14px;font-weight:600}
+#busy.on{display:flex;align-items:center;gap:10px}
+.spin{width:20px;height:20px;border:3px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#msg{max-width:1000px;margin:14px auto 0;padding:0 16px;color:var(--red);font-weight:600}
+#msg:empty{display:none}
+
+main{max-width:1000px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px}
+.card h2{font-size:22px;margin:0;flex:1}
+.top{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.stat{font-weight:700;font-size:19px;margin:0 0 2px}
+.stat.ok{color:var(--green)}.stat.bad{color:var(--red)}.stat.info{color:var(--blue)}
+.sub{color:var(--mute);margin:0 0 12px;font-size:15px}
+.board{width:100%;max-width:460px;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--thick);border:3px solid var(--thick);border-radius:6px;overflow:hidden}
+.box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+.c{position:relative;background:var(--cell)}
+.c input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;text-align:center;color:var(--blue);font:400 clamp(20px,6.4vw,30px)/1 Noteworthy,"Bradley Hand","Segoe Print","Comic Sans MS",cursive;padding:0;caret-color:var(--blue);border-radius:0}
+.c.g input{color:var(--ink);font:700 clamp(17px,5vw,24px)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.c.u{box-shadow:inset 0 0 0 2px var(--yel)}
+.c.x{box-shadow:inset 0 0 0 2px var(--red)}
+.c.w{background:var(--redbg)}
+.c.w input{color:var(--red)}
+.c i{position:absolute;right:3px;top:1px;font:700 11px sans-serif;color:var(--green);font-style:normal;pointer-events:none}
+.c.e i{inset:0;display:grid;place-items:center;font:400 clamp(15px,4.5vw,22px) Noteworthy,cursive;color:var(--mute);opacity:.6}
+.board.editg .c{cursor:pointer}
+.board.editg{outline:3px dashed var(--yel);outline-offset:3px}
+.row2{margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:14px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lg::before{background:var(--ink)}.lh::before{background:var(--blue)}.lw::before{background:var(--red)}.lu::before{box-shadow:inset 0 0 0 2px var(--yel)}
+.foto{margin-top:12px}
+.foto img{width:100%;max-width:460px;border-radius:6px;display:block}
+.add{align-self:start;border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute)}
+.add p{margin:0 0 12px}
+footer{max-width:1000px;margin:0 auto;padding:0 16px calc(30px + env(safe-area-inset-bottom));font-size:14px;color:var(--mute)}
+footer p{margin:0 0 10px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Sudoku-Check</h1>
+  <p>Fotografiere ein oder zwei Sudokus, gern beide auf einem Foto. Die App liest deine Zahlen und zeigt, wo Fehler sind. Alles passiert auf dem Handy, ohne Internet.</p>
+  <div class="acts">
+    <label class="btn">Foto aufnehmen<input id="cam" type="file" accept="image/*" capture="environment"></label>
+    <label class="btn ghost">Aus Fotos wählen<input id="gal" type="file" accept="image/*" multiple></label>
+  </div>
+  <div id="busy"><span class="spin"></span><span id="busyT"></span></div>
+</div></header>
+<div id="msg" role="status"></div>
+<main id="list"></main>
+<footer>
+  <p>Gelb umrandete Felder waren schwer zu lesen. Tippe auf ein Feld, um eine Zahl zu korrigieren; die Prüfung läuft sofort neu.</p>
+  <p><span id="mem"></span> <button id="memreset" class="ghost sm" hidden>Gelerntes löschen</button></p>
+</footer>
+<script src="vision.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
